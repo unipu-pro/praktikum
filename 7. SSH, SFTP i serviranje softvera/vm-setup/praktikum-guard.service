@@ -1,0 +1,6 @@
+[Unit]
+Description=Keep student accounts unprivileged (docker, adm, private homes)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/praktikum-guard

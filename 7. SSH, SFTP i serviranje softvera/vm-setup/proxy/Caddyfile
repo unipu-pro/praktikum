@@ -1,0 +1,26 @@
+# One Caddyfile for every student: the user name in the path picks the container.
+#   https://34.154.163.172.nip.io/ana/         -> app-ana:8000/
+#   https://34.154.163.172.nip.io/ana/health   -> app-ana:8000/health
+#
+# nip.io is a free wildcard DNS service: 34.154.163.172.nip.io resolves to 34.154.163.172.
+# Because the site has a domain name, Caddy gets a certificate from Let's Encrypt by itself
+# (HTTP-01 challenge on port 80), renews it, and redirects http:// to https://.
+# The certificate is kept in the volume caddy-data, so a restart does not request a new one.
+{
+	# Optional: an e-mail for Let's Encrypt expiry notices.
+	# email instructor@example.com
+}
+
+34.154.163.172.nip.io {
+	@app path_regexp app ^/([a-z0-9][a-z0-9-]*)(/.*)?$
+	handle @app {
+		# the app itself knows nothing about /ana: it answers on /
+		uri strip_prefix /{re.app.1}
+		# Docker's DNS on the network web resolves the container name
+		reverse_proxy app-{re.app.1}:8000
+	}
+
+	handle {
+		respond "praktikum-vm: open /<your user name>/" 200
+	}
+}

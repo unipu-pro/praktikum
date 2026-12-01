@@ -1,0 +1,9 @@
+#!/bin/sh
+# git-askpass: answers git's HTTPS prompts for deploy-app.
+# Installed as /usr/local/lib/deploy/git-askpass (root:root 0755). git runs it as root
+# (deploy-app runs as root), so it can read the token file, which students cannot.
+# The token never appears in a command line, a URL or .git/config.
+case "$1" in
+    Username*) echo x-access-token ;;
+    *) cat /etc/deploy/github-token ;;
+esac

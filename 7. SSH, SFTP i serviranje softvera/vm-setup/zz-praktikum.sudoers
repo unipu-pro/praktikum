@@ -1,0 +1,13 @@
+# /etc/sudoers.d/zz-praktikum (root:root 0440), check with: visudo -cf /etc/sudoers.d/zz-praktikum
+#
+# Google's guest agent puts every user created from an SSH key in instance metadata into the
+# group google-sudoers, which /etc/sudoers.d/google_sudoers allows to run ANYTHING as root.
+# sudo uses the LAST rule that matches, and this file is read after google_sudoers
+# (alphabetical order), so for everyone except the instructor and root:
+#   1. every command is denied,
+#   2. except exactly `/usr/local/bin/deploy-app` without arguments ("" = no arguments).
+# Replace andhrelja with INSTRUCTOR from /etc/deploy/deploy.conf (setup-vm.sh does it).
+User_Alias STUDENTS = ALL, !root, !andhrelja
+
+STUDENTS ALL=(ALL:ALL) !ALL
+STUDENTS ALL=(root) NOPASSWD: /usr/local/bin/deploy-app ""

@@ -1,0 +1,28 @@
+# /etc/deploy/compose.override.yaml (root:root 0644): merged over the student's compose.yaml.
+# deploy-app runs, with APP_USER, APP_UID and APP_GID of the student exported:
+#   docker compose -p <user> -f /srv/apps/<user>/compose.yaml -f /etc/deploy/compose.override.yaml up ...
+# The student's file has one service, app. Whatever it says, this file decides the name,
+# the network, the limits, the data directory and that no port is published.
+services:
+  app:
+    image: ssh-deploy-${APP_USER}:latest
+    container_name: app-${APP_USER}          # Caddy finds the app by this name
+    environment:
+      APP_USER: ${APP_USER}
+    ports: !reset null                        # only Caddy reaches the app, over the network web
+    # The app's files (storage.py) go to ~/data of the student, written as the student's
+    # own user, so the student can read them over ssh and sftp.
+    user: ${APP_UID}:${APP_GID}
+    volumes: !override
+      - /home/${APP_USER}/data:/data
+    networks: !override
+      - web
+    restart: unless-stopped
+    # one student's app cannot take the whole VM
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 100
+
+networks:
+  web:
+    external: true                            # created by the proxy project (vm-setup/proxy)

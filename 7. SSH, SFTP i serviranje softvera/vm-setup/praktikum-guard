@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# praktikum-guard: keeps students' accounts on the course VM unprivileged.
+# Installed as /usr/local/sbin/praktikum-guard and run every minute by praktikum-guard.timer.
+# A second line of defence after /etc/default/instance_configs.cfg (which already tells
+# Google's guest agent not to put new users into the docker group):
+#   - members of docker can start a container with / of the host mounted, i.e. they are root,
+#     so everyone except the instructor is removed from docker and adm;
+#   - home directories are made private (0700), so students cannot read each other's files.
+set -euo pipefail
+# shellcheck source=/dev/null
+source /etc/deploy/deploy.conf
+
+for group in docker adm; do
+    members=$(getent group "$group" | cut -d: -f4 | tr ',' ' ')
+    for user in $members; do
+        if [[ $user != "$INSTRUCTOR" ]]; then
+            gpasswd --delete "$user" "$group" > /dev/null
+            logger -t praktikum-guard "removed $user from $group"
+        fi
+    done
+done
+
+while IFS=: read -r user _ uid _ _ home _; do
+    if (( uid >= 1000 && uid < 60000 )) && [[ -d $home && $home == /home/* ]]; then
+        chmod 0700 "$home"
+    fi
+done < /etc/passwd

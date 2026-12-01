@@ -1,0 +1,26 @@
+# Reverse proxy for all students' apps: https://34.154.163.172.nip.io/<user>/ -> container app-<user>:8000
+# Started once by the instructor: cd /opt/praktikum-proxy && docker compose up -d
+name: praktikum-proxy
+
+services:
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"                               # Let's Encrypt HTTP-01 challenge, redirect to https
+      - "443:443"                             # HTTPS
+      - "443:443/udp"                         # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - web
+
+networks:
+  web:
+    name: web                                 # the apps join it as an external network
+
+volumes:
+  caddy-data:
+  caddy-config:
