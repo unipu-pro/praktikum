@@ -349,12 +349,6 @@ Aplikacija iz predloška ima još dva endpointa. Oba su `GET`, pa rade izravno i
 | `/<korisnik>/write/hello?text=Pozdrav` | zapiše tekst u datoteku `hello.txt`, vrati `{"name": "hello", "bytes": 7}` |
 | `/<korisnik>/read/hello` | vrati `{"name": "hello", "content": "Pozdrav"}`, a za nepostojeću datoteku `404` |
 
-Kod je u `storage.py` (`write_text`, `read_text`): datoteke idu u `/data` kontejnera. Nastavnikov override na VM-u tamo montira **vaš** `~/data` i pokreće kontejner kao vaš korisnik, pa su datoteke vaše:
-```bash
-ssh praktikum-vm 'ls -l ~/data && cat ~/data/hello.txt'
-sftp praktikum-vm <<< 'get data/hello.txt from-app.txt'     # the same file, now on your laptop
-```
-Pokrenite isporuku ponovno (`gh workflow run deploy`, pa `gh run watch`) i opet otvorite `/read/hello`: kontejner je novi, a datoteka je i dalje tu, jer je na disku VM-a, a ne u kontejneru.
 
 > **Tjedan 8:** iste dvije funkcije u `storage.py` pisat će i čitati iz object storagea preko njegovog REST API-ja (`PUT` i `GET` na bucket). Endpointi i preglednik ostaju isti.
 
