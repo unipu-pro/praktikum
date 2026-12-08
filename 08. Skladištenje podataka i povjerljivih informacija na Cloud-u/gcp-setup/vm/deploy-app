@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# deploy-app: deploy the calling student's app on the course VM.
+#
+# Installed as /usr/local/bin/deploy-app (root:root 0755). Students may run exactly
+# `sudo deploy-app` and nothing else as root (see /etc/sudoers.d/zz-praktikum).
+# sudo sets SUDO_USER to the student's Linux user; that name decides everything:
+#   repository  https://github.com/$ORG/ssh-deploy-<user> (branch main)
+#   checkout    /srv/apps/<user>
+#   project     docker compose -p <user> with the student's compose.yaml + root-owned override
+#   container   app-<user> on the Docker network web, served by Caddy at /<user>/
+#   data        /home/<user>/data mounted at /data, the container runs as the student's UID
+#   cloud       week 8: GCS_BUCKET from deploy.conf. The app reads its secrets and the bucket
+#               itself, with the token of the VM's service account praktikum-app from the
+#               metadata server (ADC). deploy-app and GitHub Actions never see a secret.
+#
+# The student's compose.yaml is merged with the root-owned override
+# /etc/deploy/compose.override.yaml, which decides the container name (app-<user>),
+# the network (web), the limits and that no port is published.
+set -euo pipefail
+
+CONF=/etc/deploy/deploy.conf
+OVERRIDE=/etc/deploy/compose.override.yaml
+APPS_ROOT=/srv/apps
+
+log() {
+    printf '[deploy-app] %s\n' "$*"
+    logger -t deploy-app -- "${APP_USER:-unknown}: $*" || true
+}
+
+die() {
+    log "ERROR: $*"
+    exit 1
+}
+
+[[ $EUID -eq 0 ]] || die "run me as: sudo deploy-app"
+
+# shellcheck source=/dev/null
+source "$CONF"
+: "${ORG:?ORG is not set in $CONF}"
+: "${GCS_BUCKET:?GCS_BUCKET is not set in $CONF (week 8: sudo bash update-vm.sh <bucket>)}"
+
+APP_USER="${SUDO_USER:-}"
+[[ -n $APP_USER ]] || die "run me through sudo (sudo deploy-app), not as root directly"
+[[ $APP_USER =~ ^[a-z0-9]([a-z0-9-]{0,37}[a-z0-9])?$ ]] || die "user name '$APP_USER' is not a valid repository suffix"
+(( $(id -u "$APP_USER") >= 1000 )) || die "system users cannot deploy"
+
+REPO="ssh-deploy-${APP_USER}"
+APP_DIR="${APPS_ROOT}/${APP_USER}"
+# No secret in the URL: git asks GIT_ASKPASS for the password, which reads the token file.
+URL="https://x-access-token@github.com/${ORG}/${REPO}.git"
+APP_UID=$(id -u "$APP_USER")
+APP_GID=$(id -g "$APP_USER")
+export APP_USER APP_DIR APP_UID APP_GID GCS_BUCKET
+export GIT_ASKPASS=/usr/local/lib/deploy/git-askpass
+export GIT_TERMINAL_PROMPT=0
+
+# One deploy per user at a time (CI run and a manual run can overlap).
+exec 9>"/run/lock/deploy-app-${APP_USER}.lock"
+flock -w 600 9 || die "another deploy of ${APP_USER} is still running"
+
+install -d -m 0700 "$APPS_ROOT"
+
+log "deploying ${ORG}/${REPO} (main)"
+if [[ -d "$APP_DIR/.git" ]]; then
+    git -C "$APP_DIR" fetch --quiet --prune origin main
+else
+    git clone --quiet --branch main "$URL" "$APP_DIR"
+fi
+# The VM always runs exactly what is on origin/main: local changes and stray files are dropped.
+git -C "$APP_DIR" reset --hard --quiet origin/main
+git -C "$APP_DIR" clean -ffdxq
+log "commit $(git -C "$APP_DIR" log -1 --format='%h %s')"
+
+[[ -f "$APP_DIR/compose.yaml" ]] || die "there is no compose.yaml on main"
+# The student's data directory: owned by the student, mounted at /data in the container.
+install -d -m 0700 -o "$APP_UID" -g "$APP_GID" "/home/${APP_USER}/data"
+docker compose -p "$APP_USER" -f "$APP_DIR/compose.yaml" -f "$OVERRIDE" \
+    up --detach --build --remove-orphans --wait --wait-timeout 60
+docker image prune --force > /dev/null
+
+log "done: container app-${APP_USER} is running, open https://<VM IP>.nip.io/${APP_USER}/"
