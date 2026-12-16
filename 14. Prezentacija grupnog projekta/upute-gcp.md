@@ -7,8 +7,8 @@ Ovo su naznake, ne recept: svaki korak kaže **što** treba postići i **gdje** 
 ## 1. Repozitoriji iz predložaka
 
 U organizaciji `unipu-pro`, *Use this template* → *Create a new repository*:
-- `template-grupni-projekt` → `grupni-projekt-<grupa>`, **Public**;
-- `template-tf-gcp-grupni-projekt` → `tf-gcp-grupni-projekt-<grupa>`, **Private**.
+- [`template-grupni-projekt`](https://github.com/unipu-pro/template-grupni-projekt) → `grupni-projekt-<grupa>`, **Public**;
+- [`template-tf-gcp-grupni-projekt`](https://github.com/unipu-pro/template-tf-gcp-grupni-projekt) → `tf-gcp-grupni-projekt-<grupa>`, **Private**.
 
 U oba: *Settings* → *Collaborators and teams* → kolega kao **Maintain**.
 

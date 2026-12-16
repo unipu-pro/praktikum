@@ -23,8 +23,8 @@ Aplikaciju ne trebate programirati da bi radila. Vaš posao je ono oko nje: Goog
 | Datoteka | Sadržaj |
 |---|---|
 | [upute-gcp.md](upute-gcp.md) | Naznake po koracima: portal (1 do 3), Terraform (4 do 10), Dockerfileovi i CI/CD, zakazane pretrage, rotacija |
-| [template-grupni-projekt/](template-grupni-projekt/) | Sadržaj predloška aplikacije `unipu-pro/template-grupni-projekt` (Next.js frontend, FastAPI backend, Kratos, compose datoteke, `deploy.sh`, README na engleskom; Dockerfileove pišete vi) |
-| [template-tf-gcp-grupni-projekt/](template-tf-gcp-grupni-projekt/) | Sadržaj predloška infrastrukture `unipu-pro/template-tf-gcp-grupni-projekt` (provideri, varijable, `locals.tf`, predlošci `.env` i startup skripte; ostalo pišete vi) |
+| [unipu-pro/template-grupni-projekt](https://github.com/unipu-pro/template-grupni-projekt) | Predložak aplikacije (Next.js frontend, FastAPI backend, Kratos, compose datoteke, `deploy.sh`, README na engleskom; Dockerfileove pišete vi) |
+| [unipu-pro/template-tf-gcp-grupni-projekt](https://github.com/unipu-pro/template-tf-gcp-grupni-projekt) | Predložak infrastrukture (provideri, varijable, `locals.tf`, predlošci `.env` i startup skripte; ostalo pišete vi) |
 
 ## Grupe
 
