@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 1000" width="1320" height="1000" role="img" aria-label="Arhitektura grupnog projekta. Repozitorij tf-gcp-grupni-projekt gradi GCP projekt kroz GitHub Actions (plan na PR-u, apply na Run workflow): tajne, bucket, service account app-vm, VM, Workload Identity Federation i .env kao metapodatke app-env i app-env-local. Repozitorij grupni-projekt gradi slike iz vaših Dockerfileova, pusha ih na ghcr.io i preko IAP ssh pokreće deploy.sh na VM-u. Žuto pišu studenti, crveno rade ručno.">
+<title>Arhitektura grupnog projekta</title>
+<style>
+text{fill:#eef1ff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+.h{font:800 16px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}.h2{font:800 14px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+.t1{font:700 13px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+.t2{font-size:12px;fill:#d4daf7}
+.t3{font-size:11.5px;fill:#b3bde6}
+.mo{font:500 11.5px ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;fill:#e4e8ff}
+.sm{font-size:11px}.lab{fill:#dfe4ff}.b{font-weight:700;fill:#eef1ff}
+.cm{fill:#ffa08c}.ntd,.ny{fill:#fff1a0}.nmn{fill:#ffb7a6}
+.pn{fill:#0f1a3e;stroke:#2e3e86;stroke-width:1.2}
+.rd{fill:#141f4d;stroke:#7f8fe6;stroke-width:1.2}
+.td{fill:rgba(247,228,99,.09);stroke:#f7e463;stroke-width:1.6;stroke-dasharray:6 4}
+.mn{fill:rgba(232,69,44,.13);stroke:#ff6a4d;stroke-width:1.6;stroke-dasharray:9 3 2 3}
+.gn{fill:rgba(79,193,198,.13);stroke:#4fc1c6;stroke-width:1.4}
+.ar{fill:none;stroke:#b7c1ee;stroke-width:1.5}.thick{stroke-width:3}
+.pill{fill:#0b1433;stroke:#b7c1ee;stroke-width:1}
+.by circle{fill:#f7e463}.by text{fill:#0b1433;font:800 10.5px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+.bc circle{fill:#e8452c}.bc text{fill:#fff;font:800 10.5px -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+</style>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b7c1ee"/></marker></defs>
+<rect width="1320" height="1000" fill="#0b1433"/>
+<rect x="20" y="20" width="260" height="100" rx="8" class="rd"/>
+<text x="32" y="42" class="t1">Vaš laptop</text>
+<rect x="196" y="28" width="72" height="20" rx="5" class="gn"/>
+<text x="232" y="42" class="t3" text-anchor="middle">.env</text>
+<text x="32" y="62" class="t3">prvi terraform apply (kao vi)</text>
+<text x="32" y="79" class="t3">.env ← app-env-local (gcloud)</text>
+<text x="32" y="96" class="t3">ADC: impersonacija app-vm</text>
+<text x="32" y="113" class="mo">docker compose up --build</text>
+<rect x="370" y="20" width="245" height="100" rx="8" class="mn"/>
+<g class="bc"><circle cx="599" cy="36" r="11"/><text x="599" y="40" text-anchor="middle">3</text></g>
+<text x="382" y="42" class="t1">Google Auth Platform</text>
+<text x="382" y="62" class="t2">OAuth klijent · Testing</text>
+<text x="382" y="80" class="t3">redirect URI za localhost,</text>
+<text x="382" y="96" class="t3">kasnije i za VM (10)</text>
+<rect x="660" y="30" width="30" height="20" rx="5" class="rd"/>
+<text x="702" y="45" class="t2">Gotovo u predlošku</text>
+<rect x="660" y="74" width="30" height="20" rx="5" class="td"/>
+<text x="702" y="89" class="t2">Pišete vi: Terraform, Dockerfile, YAML</text>
+<rect x="995" y="30" width="30" height="20" rx="5" class="mn"/>
+<text x="1037" y="45" class="t2">Radite ručno: konzola, GitHub</text>
+<rect x="995" y="74" width="30" height="20" rx="5" class="gn"/>
+<text x="1037" y="89" class="t2">Generira Terraform ili CI</text>
+<text x="660" y="116" class="t3">Broj u krugu = korak u upute-gcp.md</text>
+<rect x="20" y="140" width="260" height="576" rx="12" class="pn"/>
+<text x="32" y="164" class="h2">tf-gcp-grupni-projekt-&lt;grupa&gt;</text>
+<text x="32" y="184" class="t3">privatni repo · infrastruktura</text>
+<g class="bc"><circle cx="264" cy="180" r="11"/><text x="264" y="184" text-anchor="middle">1</text></g>
+<rect x="32" y="200" width="236" height="32" rx="6" class="td"/>
+<text x="44" y="214" class="mo ntd">versions.tf</text>
+<text x="44" y="227" class="t3">prefix = vaša grupa</text>
+<g class="by"><circle cx="252" cy="216" r="11"/><text x="252" y="220" text-anchor="middle">tf</text></g>
+<rect x="32" y="236" width="236" height="32" rx="6" class="td"/>
+<text x="44" y="250" class="mo ntd">terraform.tfvars</text>
+<text x="44" y="263" class="t3">iz .example: projekt, repo, članovi</text>
+<g class="by"><circle cx="252" cy="252" r="11"/><text x="252" y="256" text-anchor="middle">tf</text></g>
+<rect x="32" y="272" width="236" height="32" rx="6" class="rd"/>
+<text x="44" y="286" class="mo nrd">variables.tf · locals.tf</text>
+<text x="44" y="299" class="t3">ulazi · tajne aplikacije</text>
+<rect x="32" y="308" width="236" height="32" rx="6" class="rd"/>
+<text x="44" y="322" class="mo nrd">templates/</text>
+<text x="44" y="335" class="t3">app.env.tftpl · startup.sh.tftpl</text>
+<rect x="32" y="344" width="236" height="32" rx="6" class="td"/>
+<text x="44" y="358" class="mo ntd">secrets.tf</text>
+<text x="44" y="371" class="t3">tajne iz locals.tf</text>
+<g class="by"><circle cx="252" cy="360" r="11"/><text x="252" y="364" text-anchor="middle">4</text></g>
+<rect x="32" y="380" width="236" height="32" rx="6" class="td"/>
+<text x="44" y="394" class="mo ntd">storage.tf</text>
+<text x="44" y="407" class="t3">privatni bucket</text>
+<g class="by"><circle cx="252" cy="396" r="11"/><text x="252" y="400" text-anchor="middle">5</text></g>
+<rect x="32" y="416" width="236" height="32" rx="6" class="td"/>
+<text x="44" y="430" class="mo ntd">kratos.tf</text>
+<text x="44" y="443" class="t3">cookie i cipher tajna</text>
+<g class="by"><circle cx="252" cy="432" r="11"/><text x="252" y="436" text-anchor="middle">6</text></g>
+<rect x="32" y="452" width="236" height="32" rx="6" class="td"/>
+<text x="44" y="466" class="mo ntd">identity.tf</text>
+<text x="44" y="479" class="t3">SA app-vm, minimalna prava</text>
+<g class="by"><circle cx="252" cy="468" r="11"/><text x="252" y="472" text-anchor="middle">7</text></g>
+<rect x="32" y="488" width="236" height="32" rx="6" class="td"/>
+<text x="44" y="502" class="mo ntd">vm.tf</text>
+<text x="44" y="515" class="t3">IP · firewall · VM</text>
+<g class="by"><circle cx="252" cy="504" r="11"/><text x="252" y="508" text-anchor="middle">8</text></g>
+<rect x="32" y="524" width="236" height="32" rx="6" class="td"/>
+<text x="44" y="538" class="mo ntd">wif.tf</text>
+<text x="44" y="551" class="t3">Actions bez ključa, 2 repozitorija</text>
+<g class="by"><circle cx="252" cy="540" r="11"/><text x="252" y="544" text-anchor="middle">9</text></g>
+<rect x="32" y="560" width="236" height="32" rx="6" class="td"/>
+<text x="44" y="574" class="mo ntd">env.tf</text>
+<text x="44" y="587" class="t3">.env kao 2 metapodatka</text>
+<g class="by"><circle cx="252" cy="576" r="11"/><text x="252" y="580" text-anchor="middle">10</text></g>
+<rect x="32" y="596" width="236" height="32" rx="6" class="td"/>
+<text x="44" y="610" class="mo ntd">outputs.tf</text>
+<text x="44" y="623" class="t3">URL, redirect URI, varijable</text>
+<g class="by"><circle cx="252" cy="612" r="11"/><text x="252" y="616" text-anchor="middle">10</text></g>
+<rect x="32" y="632" width="236" height="32" rx="6" class="td"/>
+<text x="44" y="646" class="mo ntd">.github/workflows/</text>
+<text x="44" y="659" class="t3">ne postoji: plan i apply</text>
+<g class="by"><circle cx="252" cy="648" r="11"/><text x="252" y="652" text-anchor="middle">11</text></g>
+<rect x="32" y="668" width="236" height="32" rx="6" class="mn"/>
+<text x="44" y="682" class="mo nmn">Settings → Variables</text>
+<text x="44" y="695" class="t3">iz terraform output</text>
+<g class="bc"><circle cx="252" cy="684" r="11"/><text x="252" y="688" text-anchor="middle">10</text></g>
+<polyline points="150,716 150,752" class="ar" marker-end="url(#ah)"/>
+<text x="158" y="739" class="t3 lab">PR · Run workflow</text>
+<rect x="20" y="754" width="260" height="104" rx="8" class="td"/>
+<g class="by"><circle cx="264" cy="770" r="11"/><text x="264" y="774" text-anchor="middle">11</text></g>
+<text x="32" y="776" class="t1 ny">GitHub Actions · Terraform</text>
+<text x="32" y="796" class="t3">PR: terraform plan</text>
+<text x="32" y="813" class="t3">Run workflow: terraform apply</text>
+<text x="32" y="830" class="t3">prijava preko WIF, bez ključa</text>
+<text x="32" y="847" class="t3">prvi apply ipak s laptopa</text>
+<polyline points="150,858 150,896" class="ar" marker-end="url(#ah)"/>
+<text x="158" y="882" class="t3 lab">state</text>
+<rect x="20" y="898" width="260" height="82" rx="8" class="rd"/>
+<text x="32" y="920" class="t1">Terraform state</text>
+<text x="32" y="940" class="mo">gs://unipu-praktikum-tfstate</text>
+<text x="32" y="960" class="t3">prefiks &lt;grupa&gt;/ · nastavnik</text>
+<polyline points="280,806 348,806" class="ar thick" marker-end="url(#ah)"/>
+<text x="315" y="788" class="mo lab" text-anchor="middle">apply</text>
+<polyline points="370,443 315,443 315,70" class="ar"/>
+<polyline points="315,70 282,70" class="ar" marker-end="url(#ah)"/>
+<rect x="288" y="289" width="54" height="17" rx="8" class="pill"/>
+<text x="315" y="301" class="t3 lab" text-anchor="middle">gcloud</text>
+<rect x="350" y="140" width="550" height="760" rx="12" class="pn"/>
+<text x="370" y="164" class="h">GCP projekt grupe</text>
+<text x="370" y="184" class="t3">API-ji uključeni u konzoli</text>
+<g class="bc"><circle cx="884" cy="158" r="11"/><text x="884" y="162" text-anchor="middle">2</text></g>
+<polyline points="595,120 595,198" class="ar" marker-end="url(#ah)"/>
+<text x="605" y="136" class="t3 lab">Client ID + secret</text>
+<text x="605" y="150" class="t3 lab">ručno (4a)</text>
+<rect x="370" y="200" width="245" height="92" rx="8" class="td"/>
+<g class="by"><circle cx="599" cy="214" r="11"/><text x="599" y="218" text-anchor="middle">4</text></g>
+<text x="382" y="222" class="t1">Secret Manager</text>
+<text x="382" y="240" class="mo">app-google-client-id</text>
+<text x="382" y="256" class="mo">app-google-client-secret</text>
+<text x="382" y="278" class="t3 cm">vrijednosti: ručno u konzoli</text>
+<g class="bc"><circle cx="599" cy="274" r="11"/><text x="599" y="278" text-anchor="middle">4a</text></g>
+<rect x="635" y="200" width="245" height="92" rx="8" class="td"/>
+<g class="by"><circle cx="864" cy="214" r="11"/><text x="864" y="218" text-anchor="middle">9</text></g>
+<text x="647" y="222" class="t1">Workload Identity Federation</text>
+<text x="647" y="240" class="t3">pušta samo vaša 2 repozitorija</text>
+<text x="647" y="257" class="t3">SA za deploy: IAP ssh na VM</text>
+<text x="647" y="274" class="t3">SA za Terraform: plan, apply</text>
+<rect x="370" y="306" width="245" height="92" rx="8" class="td"/>
+<g class="by"><circle cx="599" cy="320" r="11"/><text x="599" y="324" text-anchor="middle">7</text></g>
+<text x="382" y="328" class="t1">Service account app-vm</text>
+<text x="382" y="346" class="t3">VM radi kao on</text>
+<text x="382" y="363" class="t3">minimalna prava: bucket, Vertex AI</text>
+<text x="382" y="380" class="t3">vi ga smijete glumiti lokalno</text>
+<rect x="635" y="306" width="117" height="92" rx="8" class="rd"/>
+<text x="647" y="328" class="t1">Vertex AI</text>
+<text x="647" y="346" class="t3">Gemini</text>
+<text x="647" y="363" class="t3">+ Google Search</text>
+<text x="647" y="380" class="t3">bez API ključa</text>
+<rect x="762" y="306" width="118" height="92" rx="8" class="td"/>
+<g class="by"><circle cx="866" cy="382" r="11"/><text x="866" y="386" text-anchor="middle">5</text></g>
+<text x="774" y="328" class="t1">Cloud Storage</text>
+<text x="774" y="346" class="t3">bucket za</text>
+<text x="774" y="363" class="t3">pretrage</text>
+<text x="774" y="380" class="t3">privatan</text>
+<rect x="370" y="412" width="245" height="62" rx="8" class="td"/>
+<g class="by"><circle cx="599" cy="426" r="11"/><text x="599" y="430" text-anchor="middle">10</text></g>
+<text x="382" y="434" class="t1">Metapodaci projekta</text>
+<text x="382" y="452" class="mo sm">app-env → VM (deploy.sh)</text>
+<text x="382" y="467" class="mo sm">app-env-local → laptop</text>
+<polyline points="560,474 560,492" class="ar" marker-end="url(#ah)"/>
+<polyline points="690,660 690,486 821,486" class="ar"/>
+<polyline points="690,487 690,400" class="ar" marker-end="url(#ah)"/>
+<polyline points="821,487 821,400" class="ar" marker-end="url(#ah)"/>
+<text x="755" y="436" class="t3 lab" text-anchor="middle">ADC</text>
+<text x="755" y="451" class="t3 lab" text-anchor="middle">token app-vm</text>
+<rect x="360" y="494" width="530" height="386" rx="10" class="td"/>
+<g class="by"><circle cx="874" cy="510" r="11"/><text x="874" y="514" text-anchor="middle">8</text></g>
+<text x="376" y="518" class="t1">VM app-vm · e2-micro · statička IP</text>
+<text x="376" y="536" class="t3">HTTPS svima · SSH samo kroz IAP</text>
+<text x="376" y="553" class="t3">startup.sh pri svakom pokretanju</text>
+<rect x="376" y="566" width="294" height="56" rx="6" class="rd"/>
+<text x="388" y="585" class="mo">/opt/app · git clone</text>
+<rect x="586" y="572" width="76" height="20" rx="5" class="gn"/>
+<text x="624" y="586" class="t3" text-anchor="middle">.env 0600</text>
+<text x="388" y="610" class="t3">deploy.sh &lt;sha&gt;: reset, .env, pull, up</text>
+<text x="376" y="654" class="t3">Docker Compose · profil vm</text>
+<rect x="376" y="674" width="80" height="84" rx="6" class="rd"/>
+<text x="386" y="694" class="t1">caddy</text>
+<text x="386" y="712" class="t3">HTTPS</text>
+<text x="386" y="728" class="t3">:80 :443</text>
+<text x="386" y="744" class="t3">samo VM</text>
+<rect x="486" y="674" width="90" height="84" rx="6" class="rd"/>
+<g class="by"><circle cx="568" cy="674" r="11"/><text x="568" y="678" text-anchor="middle">11</text></g>
+<text x="496" y="694" class="t1">web</text>
+<text x="496" y="712" class="t3">Next.js</text>
+<text x="496" y="728" class="t3">:3000</text>
+<text x="496" y="744" class="t3 ny">Dockerfile</text>
+<rect x="636" y="660" width="110" height="64" rx="6" class="rd"/>
+<g class="by"><circle cx="738" cy="660" r="11"/><text x="738" y="664" text-anchor="middle">11</text></g>
+<text x="646" y="680" class="t1">backend</text>
+<text x="646" y="697" class="t3">FastAPI :8000</text>
+<text x="646" y="714" class="t3 ny">Dockerfile</text>
+<rect x="636" y="740" width="110" height="54" rx="6" class="rd"/>
+<text x="646" y="760" class="t1">kratos</text>
+<text x="646" y="778" class="t3">Ory Kratos</text>
+<rect x="776" y="660" width="104" height="64" rx="6" class="td"/>
+<g class="by"><circle cx="872" cy="660" r="11"/><text x="872" y="664" text-anchor="middle">12</text></g>
+<text x="786" y="680" class="t1 ny">raspored</text>
+<text x="786" y="697" class="t3">vaš servis</text>
+<text x="786" y="714" class="t3">svakih 6 h</text>
+<rect x="776" y="740" width="104" height="54" rx="6" class="rd"/>
+<text x="786" y="760" class="t3 b">kratos-migrate</text>
+<text x="786" y="778" class="t3">SQLite shema</text>
+<polyline points="456,716 484,716" class="ar" marker-end="url(#ah)"/>
+<polyline points="576,692 634,692" class="ar" marker-end="url(#ah)"/>
+<text x="605" y="685" class="mo lab sm" text-anchor="middle">/api/*</text>
+<polyline points="576,752 634,752" class="ar" marker-end="url(#ah)"/>
+<text x="605" y="745" class="mo lab sm" text-anchor="middle">/kratos/*</text>
+<polyline points="776,700 748,700" class="ar" marker-end="url(#ah)"/>
+<text x="762" y="742" class="mo lab sm" text-anchor="middle">POST</text>
+<rect x="370" y="910" width="230" height="70" rx="8" class="rd"/>
+<text x="382" y="934" class="t1">Korisnik · preglednik</text>
+<text x="382" y="956" class="mo">https://&lt;IP&gt;.nip.io</text>
+<polyline points="416,908 416,760" class="ar" marker-end="url(#ah)"/>
+<text x="424" y="836" class="t3 lab">HTTPS</text>
+<rect x="635" y="910" width="245" height="70" rx="8" class="rd"/>
+<text x="647" y="934" class="t1">Google prijava (OIDC)</text>
+<text x="647" y="956" class="t3">OAuth klijent iz koraka 3</text>
+<polyline points="660,794 660,908" class="ar" marker-end="url(#ah)"/>
+<text x="668" y="850" class="t3 lab">OIDC</text>
+<rect x="960" y="140" width="340" height="396" rx="12" class="pn"/>
+<text x="972" y="164" class="h">grupni-projekt-&lt;grupa&gt;</text>
+<text x="972" y="184" class="t3">javni repo · gotova aplikacija</text>
+<g class="bc"><circle cx="1284" cy="160" r="11"/><text x="1284" y="164" text-anchor="middle">1</text></g>
+<rect x="972" y="200" width="316" height="32" rx="6" class="rd"/>
+<text x="984" y="214" class="mo nrd">web/</text>
+<text x="984" y="227" class="t3">Next.js; /api i /kratos prosljeđuje dalje</text>
+<rect x="972" y="236" width="316" height="32" rx="6" class="td"/>
+<text x="984" y="250" class="mo ntd">web/Dockerfile</text>
+<text x="984" y="263" class="t3">samo zahtjevi u komentaru: napišite ga</text>
+<g class="by"><circle cx="1272" cy="252" r="11"/><text x="1272" y="256" text-anchor="middle">11</text></g>
+<rect x="972" y="272" width="316" height="32" rx="6" class="rd"/>
+<text x="984" y="286" class="mo nrd">backend/</text>
+<text x="984" y="299" class="t3">FastAPI · Gemini · GCS · pytest</text>
+<rect x="972" y="308" width="316" height="32" rx="6" class="td"/>
+<text x="984" y="322" class="mo ntd">backend/Dockerfile</text>
+<text x="984" y="335" class="t3">samo zahtjevi u komentaru: napišite ga</text>
+<g class="by"><circle cx="1272" cy="324" r="11"/><text x="1272" y="328" text-anchor="middle">11</text></g>
+<rect x="972" y="344" width="316" height="32" rx="6" class="rd"/>
+<text x="984" y="358" class="mo nrd">caddy/ · kratos/</text>
+<text x="984" y="371" class="t3">HTTPS na VM-u · prijava Googleom</text>
+<rect x="972" y="380" width="316" height="32" rx="6" class="td"/>
+<text x="984" y="394" class="mo ntd">compose.yaml</text>
+<text x="984" y="407" class="t3">dodajte servis za raspored</text>
+<g class="by"><circle cx="1272" cy="396" r="11"/><text x="1272" y="400" text-anchor="middle">12</text></g>
+<rect x="972" y="416" width="316" height="32" rx="6" class="rd"/>
+<text x="984" y="430" class="mo nrd">compose.local.yaml · deploy.sh</text>
+<text x="984" y="443" class="t3">ADC na laptopu · isporuka na VM</text>
+<rect x="972" y="452" width="316" height="32" rx="6" class="td"/>
+<text x="984" y="466" class="mo ntd">.github/workflows/</text>
+<text x="984" y="479" class="t3">ne postoji: testovi, slike, isporuka</text>
+<g class="by"><circle cx="1272" cy="468" r="11"/><text x="1272" y="472" text-anchor="middle">11</text></g>
+<rect x="972" y="488" width="316" height="32" rx="6" class="mn"/>
+<text x="984" y="502" class="mo nmn">Settings → Variables</text>
+<text x="984" y="515" class="t3">iz terraform output</text>
+<g class="bc"><circle cx="1272" cy="504" r="11"/><text x="1272" y="508" text-anchor="middle">10</text></g>
+<polyline points="1130,536 1130,568" class="ar" marker-end="url(#ah)"/>
+<text x="1138" y="556" class="t3 lab">PR · merge u main</text>
+<rect x="960" y="570" width="340" height="124" rx="8" class="td"/>
+<g class="by"><circle cx="1284" cy="586" r="11"/><text x="1284" y="590" text-anchor="middle">11</text></g>
+<text x="972" y="592" class="t1 ny">GitHub Actions · aplikacija</text>
+<text x="972" y="612" class="t3">PR: testovi + build slika, bez pusha</text>
+<text x="972" y="630" class="t3">main: push slika na ghcr.io</text>
+<text x="972" y="648" class="t3">prijava preko WIF → IAP ssh na VM</text>
+<text x="972" y="667" class="mo">sudo bash /opt/app/deploy.sh &lt;sha&gt;</text>
+<text x="972" y="685" class="t3">smoke: /api/health → version = sha</text>
+<polyline points="1130,694 1130,728" class="ar" marker-end="url(#ah)"/>
+<text x="1138" y="715" class="t3 lab">push :&lt;sha&gt;</text>
+<rect x="960" y="730" width="340" height="88" rx="8" class="gn"/>
+<g class="bc"><circle cx="1284" cy="746" r="11"/><text x="1284" y="750" text-anchor="middle">11</text></g>
+<text x="972" y="752" class="t1">ghcr.io (slike gradi samo CI)</text>
+<text x="972" y="772" class="mo">unipu-pro/grupni-projekt-&lt;grupa&gt;/</text>
+<text x="972" y="789" class="mo">web:&lt;sha&gt; · backend:&lt;sha&gt;</text>
+<text x="972" y="808" class="t3 cm">paketi moraju biti javni: ručno</text>
+<polyline points="960,604 930,604 930,246" class="ar"/>
+<polyline points="930,246 882,246" class="ar" marker-end="url(#ah)"/>
+<rect x="913" y="409" width="34" height="17" rx="8" class="pill"/>
+<text x="930" y="421" class="t3 lab" text-anchor="middle">WIF</text>
+<polyline points="960,650 892,650" class="ar" marker-end="url(#ah)"/>
+<text x="926" y="642" class="t3 lab" text-anchor="middle">IAP ssh</text>
+<polyline points="960,774 892,774" class="ar" marker-end="url(#ah)"/>
+<text x="926" y="766" class="t3 lab" text-anchor="middle">pull</text>
+</svg>
