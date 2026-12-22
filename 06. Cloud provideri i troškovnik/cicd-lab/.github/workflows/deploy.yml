@@ -1,0 +1,88 @@
+# Week 6: build the dev image and deploy an image to an environment (replaces publish.yml).
+#   push to dev    -> build-image (pushes :dev) -> deploy to the environment `dev`
+#   workflow_call  -> deploy only: the caller (release.yml) already built the image and names the environment
+# Which server is the target is NOT in this file: it is the variable DEPLOY_HOST of the GitHub environment
+# (Settings -> Environments -> dev / prod -> Environment variables).
+name: deploy
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_call:
+    inputs:
+      environment:
+        description: "GitHub environment to deploy to (dev or prod)"
+        type: string
+        required: true
+      image-tag:
+        description: "Tag of the image in ghcr.io to deploy"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  packages: write                 # GITHUB_TOKEN may push to and read from ghcr.io
+
+jobs:
+  build-image:
+    # Inside a called workflow the github context belongs to the CALLER: when release_please.yml (push to main) calls
+    # release.yml, which calls us, github.event_name is "push" here too. The ref tells the two cases apart:
+    # refs/heads/dev vs refs/heads/main.
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.image.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Name and tag the image
+        id: image
+        run: |
+          name="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/praktikum-llm-${GITHUB_ACTOR,,}"
+          {
+            echo "name=$name"
+            echo "tag=$GITHUB_REF_NAME"                               # branch name: dev
+            echo "ref=$name:$GITHUB_REF_NAME"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.image.outputs.ref }}
+          cache-from: type=registry,ref=${{ steps.image.outputs.ref }}   # the previous :dev
+          cache-to: type=inline                   # store cache metadata in :dev itself, for ci.yml and the next push
+
+  deploy:
+    needs: build-image
+    # Default `if` is success(): a skipped build-image (workflow_call) would skip deploy too.
+    # Run unless build-image failed or the run was cancelled.
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment || 'dev' }}   # push to dev -> no inputs -> dev
+    steps:
+      - name: Deploy (placeholder, week 7 replaces it)
+        env:
+          ENVIRONMENT: ${{ inputs.environment || 'dev' }}
+          IMAGE_TAG: ${{ inputs.image-tag || needs.build-image.outputs.tag }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}    # environment variable of the GitHub environment above
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/praktikum-llm-${GITHUB_ACTOR,,}:$IMAGE_TAG"
+          if [ -z "$DEPLOY_HOST" ]; then
+            echo "::error::Variable DEPLOY_HOST is not set in the environment '$ENVIRONMENT'"
+            exit 1
+          fi
+          echo "Would deploy $image to $DEPLOY_HOST (environment $ENVIRONMENT)"
+          echo "### Deploy to \`$ENVIRONMENT\`: \`$image\` -> \`$DEPLOY_HOST\` (placeholder)" >> "$GITHUB_STEP_SUMMARY"

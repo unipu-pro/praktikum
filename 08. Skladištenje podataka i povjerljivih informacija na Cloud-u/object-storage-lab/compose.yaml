@@ -1,0 +1,22 @@
+# Locally: `docker compose up --build`, then open http://localhost:8000
+# On the course VM `sudo deploy-app` uses this file too, merged with the instructor's override
+# /etc/deploy/compose.override.yaml: container name app-<user>, APP_USER=<user>, network web,
+# no published ports (Caddy serves the app at https://<VM IP>.nip.io/<user>/) and, in week 8,
+# GCS_BUCKET=<project>-files. On the VM the app reads the secret below and writes to the bucket
+# as the VM's service account (token from the metadata server, Application Default
+# Credentials, no key anywhere). Locally there are no credentials: / answers 503 while
+# APP_MESSAGE is set, and without GCS_BUCKET the files stay in the volume data (/data).
+services:
+  app:
+    build:
+      context: .
+    environment:
+      APP_USER: ${APP_USER:-local}
+      APP_MESSAGE: app-message:1              # <secret>:<version> in Secret Manager, not the value
+    ports:
+      - "8000:8000"
+    volumes:
+      - data:/data
+
+volumes:
+  data:

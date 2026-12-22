@@ -1,0 +1,79 @@
+# Week 5, part 1: anatomy of a workflow (workflow -> jobs -> steps).
+# A workflow is a YAML file in .github/workflows/. GitHub reads it on every event listed under `on:`.
+name: hello
+
+on:
+  push:                     # every push, to any branch
+  pull_request:             # every PR into any branch (the PR's merge commit is tested)
+  workflow_dispatch:        # "Run workflow" button / `gh workflow run`; the file must be on the default branch
+    inputs:
+      greeting:
+        description: "Word to greet with"
+        type: string
+        default: Hello
+      show-context:
+        description: "Print the whole github context"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read            # GITHUB_TOKEN may only read the repository
+
+jobs:
+  hello:
+    runs-on: ubuntu-latest  # a fresh, GitHub-hosted virtual machine for every run of this job
+    outputs:
+      message: ${{ steps.compose.outputs.message }}   # job output = a step output made visible to other jobs
+    steps:
+      - name: Hello, world
+        run: echo "Hello, world from job ${{ github.job }}"
+
+      - name: Who, what, where
+        # ${{ }} expressions are filled in by GitHub BEFORE the shell runs; environment variables are read by the shell.
+        run: |
+          echo "event:      ${{ github.event_name }}"
+          echo "repository: $GITHUB_REPOSITORY"
+          echo "ref:        $GITHUB_REF  (sha ${GITHUB_SHA::7})"
+          echo "actor:      $GITHUB_ACTOR"
+          echo "runner:     $RUNNER_OS / $RUNNER_ARCH, $(nproc) CPUs"
+
+      - name: An ephemeral machine starts empty
+        run: |
+          echo "workspace: $GITHUB_WORKSPACE"
+          ls -la "$GITHUB_WORKSPACE"          # empty: nothing is checked out yet
+          whoami; uname -r; df -h / | tail -1
+
+      - name: Check out the repository
+        uses: actions/checkout@v7           # a ready-made action instead of our own `run:` script
+
+      - name: Now the code is here
+        run: ls -la && cat version.txt
+
+      - name: Compose a message
+        id: compose                         # the id lets later steps read this step's outputs
+        env:
+          # Inputs are user data: pass them through env, never paste ${{ inputs.* }} into the script (script injection).
+          GREETING: ${{ inputs.greeting || 'Hello' }}
+        run: echo "message=$GREETING from $GITHUB_ACTOR, version $(cat version.txt)" >> "$GITHUB_OUTPUT"
+
+      - name: Print the github context
+        if: github.event_name != 'workflow_dispatch' || inputs.show-context
+        env:
+          GITHUB_CONTEXT: ${{ toJson(github) }}
+        run: echo "$GITHUB_CONTEXT"
+
+      - name: Job summary
+        run: |
+          echo "### ${{ steps.compose.outputs.message }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Triggered by \`${{ github.event_name }}\` on \`${{ github.ref_name }}\`." >> "$GITHUB_STEP_SUMMARY"
+
+  goodbye:
+    needs: hello            # runs after `hello`, on ANOTHER fresh machine
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the output of the previous job
+        env:
+          MESSAGE: ${{ needs.hello.outputs.message }}
+        run: |
+          echo "hello said: $MESSAGE"
+          ls -la "$GITHUB_WORKSPACE"          # empty again: jobs do not share a file system

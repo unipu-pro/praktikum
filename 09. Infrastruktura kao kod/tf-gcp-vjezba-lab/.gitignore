@@ -1,0 +1,10 @@
+# Providers downloaded by terraform init (the lock file .terraform.lock.hcl IS committed)
+.terraform/
+# Plans and local state never go to git: the state lives in the bucket
+*.tfplan
+tfplan
+plan.txt
+*.tfstate
+*.tfstate.*
+# Values of the secrets stay on your laptop
+secrets.auto.tfvars
