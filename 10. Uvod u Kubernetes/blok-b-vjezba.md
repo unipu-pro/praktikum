@@ -1,9 +1,11 @@
 # Vježba (80 min): isti stack u Docker Composeu i u Kubernetesu
 
-Danas isti stack pokrećete dvaput: jednom s Docker Composeom na jednom hostu, jednom na Kubernetes klasteru s tri čvora (Docker Desktop). Stack ima dva servisa iz gotovih slika, `cpu-consumer` (troši CPU na svaki zahtjev) i `ram-consumer` (zauzme RAM i drži ga), te generator opterećenja `load`. Uspoređujete tri stvari: **skaliranje** pod opterećenjem, **prekoračenje memorije** i **restart bez prekida** za klijente.
+Danas isti stack pokrećete dvaput: jednom s Docker Composeom na jednom hostu, jednom na Kubernetes klasteru (Docker Desktop, jedan čvor). Stack ima dva servisa iz gotovih slika, `cpu-consumer` (troši CPU na svaki zahtjev) i `ram-consumer` (zauzme RAM i drži ga), te generator opterećenja `load`. Uspoređujete tri stvari: **skaliranje** pod opterećenjem, **prekoračenje memorije** i **restart bez prekida** za klijente.
+
+> **Napomena:** video vježbe prikazuje klaster s 3 čvora (kind), a upute koriste Docker Desktop s jednim čvorom (kubeadm). Rezultat je isti; jedina razlika je da su kod vas svi podovi na čvoru `docker-desktop`.
 
 ```text
-Docker Compose (one host)                     Kubernetes (docker-desktop, 3 nodes)
+Docker Compose (one host)                     Kubernetes (docker-desktop, 1 node)
 
 load ──► cpu-consumer x N (docker compose     load ──► Service cpu-consumer ──► Pod Pod Pod ...
          up --scale N, by hand)                                                 ▲
@@ -18,8 +20,8 @@ ram-consumer (limit 150M)                     HPA: 1..6 pods, CPU 50 % ───
 > 1. Repozitorij `unipu-pro/k8s-vjezba-<korisnik>` napravljen je iz templatea `unipu-pro/template-k8s-vjezba`, a rad je na grani `feature/k8s`.
 > 2. U `k8s/` su `cpu-consumer.yaml` (Deployment i Service), `cpu-consumer-hpa.yaml`, `ram-consumer.yaml` i `load.yaml`; `kubectl apply -f k8s/` prolazi bez grešaka.
 > 3. `results/compose.txt`: ručno skaliranje na 3 kopije, gubitak skaliranja nakon `--force-recreate`, `ram-consumer` u stanju `Exited` s `OOMKilled=true` i `ERROR` linije iz `load` tijekom restarta.
-> 4. `results/k8s-hpa.txt`: HPA s više od jednog podom pod opterećenjem, podovi na više čvorova, i ponovno 1 pod nakon gašenja opterećenja.
-> 5. `results/k8s-oom.txt` (`OOMKilled` i `RESTARTS` > 0) i `results/k8s-rollout.txt` (`rollout restart` i `load` bez novih `ERROR` linija).
+> 4. `results/k8s-hpa.txt`: HPA s više od jednog poda pod opterećenjem i ponovno 1 pod nakon gašenja opterećenja.
+> 5. `results/k8s-oom.txt` (`OOMKilled` i `RESTARTS` > 0) i `results/k8s-rollout.txt` (`rollout restart` i `watcher` bez `ERROR` linija).
 > 6. Poruke commitova i naslov PR-a slijede Conventional Commits; u opisu PR-a su odgovori na tri pitanja za razumijevanje.
 >
 > **Predaja:** PR `feature/k8s` → `main` u repozitoriju `k8s-vjezba-<korisnik>`.
@@ -37,11 +39,11 @@ ram-consumer (limit 150M)                     HPA: 1..6 pods, CPU 50 % ───
 
 **Oznake u uputama:** `<korisnik>` je vaš GitHub login malim slovima. Radite na laptopu (WSL ili macOS), s Docker Desktopom.
 
-**Prije vježbe (kod kuće, oko 15 min):** Docker Desktop → *Settings* → *Kubernetes* → *Enable Kubernetes*, način (*provisioning*) **kind**, **3 čvora** (*nodes*), *Apply*. Kind traži *containerd image store* (*Settings* → *General*), uključite ga ako nije. Zatim instalirajte **metrics-server** (HPA bez njega ne zna koliko CPU-a podovi troše):
+**Prije vježbe (kod kuće, oko 15 min):** Docker Desktop → *Settings* → *Kubernetes* → *Enable Kubernetes*, način (*provisioning*) **kubeadm**, *Apply*. Zatim instalirajte **metrics-server** (HPA bez njega ne zna koliko CPU-a podovi troše):
 
 ```bash
 kubectl config use-context docker-desktop
-kubectl get nodes        # 3 nodes, all Ready
+kubectl get nodes        # one node docker-desktop, Ready
 kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
 # the local kubelets have self-signed certificates: metrics-server must accept them (local cluster only)
 kubectl -n kube-system patch deployment metrics-server --type json \
@@ -186,7 +188,7 @@ Napišite još dva manifesta:
 ```bash
 kubectl apply -f k8s/
 kubectl get hpa cpu-consumer --watch          # TARGETS cpu: x%/50%, REPLICAS grows; Ctrl+C after ~2 min
-kubectl get hpa,pods -o wide | tee -a results/k8s-hpa.txt   # which NODE runs which pod?
+kubectl get hpa,pods -o wide | tee -a results/k8s-hpa.txt   # all pods on node docker-desktop (one node)
 kubectl top pods | tee -a results/k8s-hpa.txt
 ```
 
@@ -227,6 +229,8 @@ Dodajte u kontejner `cpu-consumer` (ispod `resources`) **readinessProbe** (Servi
               path: /
               port: 80
             periodSeconds: 2
+            timeoutSeconds: 3      # default 1 s: under load the probe fails and the pod leaves the Service
+            failureThreshold: 3
           lifecycle:
             preStop:
               sleep:
@@ -245,13 +249,26 @@ With preStop (sleep 5):
   t=5.0s  SIGTERM -> Apache stops <- nobody notices
 ```
 
+`load` šalje zahtjeve najbrže što može i služi za mjerenje **skaliranja**: pod njim `cpu-consumer` odgovara sporo, pa `load` javlja `download timed out` i kad ništa ne restartate. Za **dostupnost** koristimo **watcher**: jedan zahtjev u sekundi, `ERROR` samo kad zahtjev stvarno ne uspije. Zato prvo ugasite opterećenje.
+
 ```bash
 kubectl apply -f k8s/
-kubectl logs deployment/load --since 10s           # no ERROR lines before the restart
+kubectl scale deployment load --replicas 0
+# --watch takes one resource type; wait: 1 pod, 1/1 Ready; Ctrl+C
+kubectl get pods -l app=cpu-consumer --watch
+kubectl run watcher --image busybox:1.37 --restart Never -- \
+  sh -c 'while true; do wget -q -T 5 -O /dev/null http://cpu-consumer || echo "$(date +%T) ERROR"; sleep 1; done'
+sleep 10
+# baseline: no ERROR lines
+kubectl logs watcher
 kubectl rollout restart deployment/cpu-consumer
 kubectl rollout status deployment/cpu-consumer | tee -a results/k8s-rollout.txt
-kubectl logs deployment/load --since 2m | grep -c ERROR | tee -a results/k8s-rollout.txt   # 0
+# expected: 0
+kubectl logs watcher | grep -c ERROR | tee -a results/k8s-rollout.txt
+kubectl delete pod watcher
 ```
+
+Za usporedbu (po želji): maknite `readinessProbe` i `preStop`, `kubectl apply -f k8s/`, ponovno pokrenite watcher i `rollout restart`. Sada se obično pojavi nekoliko `ERROR` linija.
 
 ---
 
@@ -272,13 +289,14 @@ U opis PR-a upišite odgovore na pitanja ispod.
 
 1. Nakon `--force-recreate` u Composeu ostao je jedan `cpu-consumer` umjesto tri. Zašto? Zašto se broj podova u Kubernetesu ne izgubi kad ponovno pokrenete `kubectl apply`, i zašto u Deploymentu nema polja `replicas`?
 2. `ram-consumer` je prešao limit u oba stacka. Što je ostalo u Composeu, a što u Kubernetesu? Što bi u Composeu promijenio `restart: on-failure`, a što Kubernetes i dalje radi što Compose na jednom hostu ne može?
-3. Zašto `--force-recreate` u Composeu daje `ERROR` linije u `load`, a `kubectl rollout restart` ne? Što točno rade `readinessProbe` i `preStop`?
+3. Zašto `--force-recreate` u Composeu daje `ERROR` linije u `load`, a `kubectl rollout restart` u `watcher` ne? Zašto za restart koristimo `watcher`, a ne `load`? Što točno rade `readinessProbe` i `preStop`?
 
 ## Kad zapne
 
 | Simptom | Uzrok i rješenje |
 |---|---|
-| `kubectl get nodes`: samo jedan čvor `docker-desktop` | Kubernetes je uključen s *kubeadm*: u *Settings* → *Kubernetes* odaberite *kind* i 3 čvora |
+| `kubectl -n kube-system get pods`: kube-proxy u `CrashLoopBackOff` (Service ne radi, `wget` timeout ili `Connection refused`) | Kubernetes je uključen s *kind*; u *Settings* → *Kubernetes* odaberite *kubeadm* i *Reset cluster* |
+| `kubectl apply` odmah nakon `kubectl delete -f k8s/`: dio objekata nedostaje | namespace se još briše; pričekajte da `kubectl get ns k8s-vjezba` javi NotFound pa ponovite apply |
 | HPA `TARGETS` je `<unknown>/50%` | metrics-server ne radi ili još nema mjerenja: `kubectl -n kube-system get pods`, pričekajte minutu; Deployment mora imati `requests.cpu` |
 | Pod u `ImagePullBackOff` ili `ErrImagePull` | krivo ime slike ili nema mreže; `kubectl describe pod <ime>`, dio *Events* |
 | `exec format error` (Mac s Apple Silicon) | slike su samo za `amd64`; u Docker Desktopu uključite Rosetta emulaciju (*Settings* → *General*) |
